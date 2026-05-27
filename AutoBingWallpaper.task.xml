@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Bing Wallpaper Changer - Windows Task Scheduler template.
+  Import: schtasks /create /tn AutoBingWallpaper /xml AutoBingWallpaper.task.xml
+  <UserId>S-1-5-32-545</UserId> is BUILTIN\Users; bound to current user on import.
+  Paths use %LOCALAPPDATA% so no editing needed for a normal user install.
+-->
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Description>Bing wallpaper auto-changer (Rust)</Description>
+    <URI>\AutoBingWallpaper</URI>
+  </RegistrationInfo>
+  <Principals>
+    <Principal id="Author">
+      <UserId>S-1-5-32-545</UserId>
+      <LogonType>InteractiveToken</LogonType>
+      <RunLevel>LeastPrivilege</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <DisallowStartIfOnBatteries>true</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>true</StopIfGoingOnBatteries>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <IdleSettings>
+      <StopOnIdleEnd>true</StopOnIdleEnd>
+      <RestartOnIdle>false</RestartOnIdle>
+    </IdleSettings>
+  </Settings>
+  <Triggers>
+    <TimeTrigger>
+      <StartBoundary>2025-01-01T08:00:00</StartBoundary>
+      <Repetition>
+        <Interval>PT15M</Interval>
+      </Repetition>
+    </TimeTrigger>
+  </Triggers>
+  <Actions Context="Author">
+    <Exec>
+      <Command>%LOCALAPPDATA%\Programs\BingWallpaperChanger\bing-wallpaper-changer.exe</Command>
+      <WorkingDirectory>%LOCALAPPDATA%\Programs\BingWallpaperChanger</WorkingDirectory>
+    </Exec>
+  </Actions>
+</Task>

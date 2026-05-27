@@ -1,0 +1,65 @@
+---
+description: Bing Wallpaper Changer 项目总则（Rust / Windows）
+alwaysApply: true
+---
+
+# Bing Wallpaper Changer
+
+- **主实现**：Rust（`src/`），产物为静默 `bing-wallpaper-changer.exe`（Windows only，release 约 400KB 级）。
+- **实现细节以 Rust 源码为准**；勿在根目录新增 `.py` 业务代码。
+
+## 技术栈与依赖
+
+- **仅 4 个直接依赖**：`chrono`、`serde`、`serde_json`、`windows`（见 `Cargo.toml`）。
+- **系统能力优先**：HTTPS/HTTP → WinHTTP；JPEG 解码 → WIC；注册表 → `Win32_System_Registry`；随机 → `BCryptGenRandom`。
+- **同步模型**：无 tokio/reqwest；候选壁纸并行下载用 `std::thread`；全市场缓存刷新串行。
+- **JSON 统一**：配置（`config.json`）、Bing API、日缓存均走 `serde_json`。
+- **瘦身约束**：能不引库就不引库；禁止手写 HTTP/TLS/JPEG/JSON/TOML/日期库级替代；业务层可重构。
+
+## 运行时约定
+
+- 配置：与 exe 同目录的 `config.json`（示例见 `config.example.json`）；**不**读取 `config.toml`。
+- 壁纸目录：`%LOCALAPPDATA%\BingWallpaperChanger\images\`
+- 缓存目录：`%LOCALAPPDATA%\BingWallpaperChanger\cache\`
+- 日志：`%APPDATA%\bing_wallpaper_changer.log`（极简文件日志，无 `RUST_LOG`）
+- 仅落盘 current/next JPG；竞争下载候选不得写临时图片文件。
+- `api.markets` 默认全部 13 市场；日缓存与随机回退均只使用配置中的市场列表。
+
+## 主流程（勿随意改写语义）
+
+1. 按 `location` 配置计算日出日落 → `light` / `dark` 模式。
+2. 若存在非空 `bing_wallpaper_next.jpg`：升级为 current → 立即设壁纸 → 后台拉取新 next。
+3. 否则：并行下载并评分 → 写入 current+next → 设壁纸。
+4. 设置桌面（`SystemParametersInfoW`）+ `wallpaper.style`；`set_lock_screen` 为 false 时跳过锁屏。
+5. next 升级路径：桌面已成功时，新 next 下载失败仍返回成功。
+
+## 目录结构（领域分层 + ports 接口）
+
+```
+src/
+├─ app.rs                 编排器（泛型，依赖 ports trait）
+├─ ports.rs               5 个业务边界 trait
+├─ models.rs              WallpaperInfo / WallpaperMode / DaylightWindow
+├─ config.rs              JSON 配置加载与 normalize
+├─ paths.rs / error.rs / logging.rs / daylight.rs / test_support.rs
+├─ catalog/   (WallpaperCatalog)  http.rs · cache.rs · source.rs
+├─ store/     (WallpaperStore)    candidate.rs · persist.rs · service.rs
+├─ desktop/   (DesktopWallpaper)  wallpaper.rs · lock_screen.rs · service.rs
+├─ vision/                        decode.rs (WIC) · scorer.rs (OKLab)
+└─ platform/                      random.rs · registry.rs
+```
+
+## 修改时优先阅读
+
+| 模块 | 职责 |
+|---|---|
+| `src/app.rs` | 同步编排器（泛型 `BingWallpaperChanger<C, S, D, L>`） |
+| `src/ports.rs` | `WallpaperCatalog` / `WallpaperStore` / `DesktopWallpaper` / `ImageFetcher` / `DaylightProvider` |
+| `src/config.rs` | JSON 配置加载与 `api.markets` |
+| `src/catalog/` | WinHTTP 传输 + 日缓存 + Bing 市场聚合 |
+| `src/store/` | 候选并行下载 + 评分排序 + current/next 落盘 |
+| `src/desktop/` | SPI 设桌面、锁屏多路回退 |
+| `src/vision/` | WIC JPEG 解码 + OKLab 评分（含 legacy fallback） |
+| `src/platform/` | `BCryptGenRandom`、注册表薄封装 |
+| `src/logging.rs` | 文件日志 + `info!/warn!/error!` 宏 |
+| `.cursor/skills/bing-wallpaper/SKILL.md` | 开发与排障工作流 |

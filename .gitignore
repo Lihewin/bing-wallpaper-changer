@@ -1,0 +1,9 @@
+/target/
+# 可选：若不想提交 lock 文件可取消下一行注释
+# Cargo.lock
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+

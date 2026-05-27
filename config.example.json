@@ -1,0 +1,40 @@
+{
+  "api": {
+    "api_base_url": "https://bing.npanuhin.me",
+    "user_agent": "BingWallpaperChangerRust/2.0 (Windows; +thankyou)",
+    "markets": [
+      "US/en",
+      "CA/en",
+      "IT/it",
+      "ES/es",
+      "FR/fr",
+      "DE/de",
+      "GB/en",
+      "CA/fr",
+      "IN/en",
+      "CN/zh",
+      "JP/ja",
+      "BR/pt",
+      "ROW/en"
+    ],
+    "retry_total": 7,
+    "retry_backoff_factor": 1.0,
+    "request_timeout_secs": 20,
+    "client_timeout_secs": 60,
+    "max_market_attempts": 5,
+    "aggregate_cache_from_all_markets": true
+  },
+  "location": {
+    "latitude": 30.0,
+    "longitude": 120.0,
+    "timezone_hours": 8
+  },
+  "image": {
+    "min_width": 1027,
+    "min_height": 768
+  },
+  "wallpaper": {
+    "style": "fill",
+    "set_lock_screen": true
+  }
+}
